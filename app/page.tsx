@@ -898,9 +898,9 @@ export default function Home() {
               <Menu className="w-5 h-5 text-slate-600" />
             </button>
             <CloudBuddy size={44} mood={isLoading ? 'thinking' : 'happy'} float={false} />
-            <div className="flex-1">
-              <h1 className="text-xl font-semibold text-slate-800">
-                MBA Copilot <span className="text-sm font-normal text-sky-600">with Nimbus</span>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl font-semibold text-slate-800 whitespace-nowrap">
+                MBA Copilot <span className="hidden lg:inline text-sm font-normal text-sky-600">with Nimbus</span>
               </h1>
               <div className="flex items-center gap-3">
                 <p className="text-sm text-slate-500 hidden sm:block">
@@ -937,7 +937,7 @@ export default function Home() {
               </div>
             </div>
             <div
-              className={`hidden md:flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-semibold ${
+              className={`hidden md:flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap flex-shrink-0 ${
                 studiedToday ? 'bg-orange-50 text-orange-600 border border-orange-200' : 'bg-slate-100 text-slate-500 border border-slate-200'
               }`}
               title={studiedToday ? `${today} question${today === 1 ? '' : 's'} today` : 'Ask a question today to keep your streak'}
@@ -948,7 +948,7 @@ export default function Home() {
             <button
               onClick={handleQuiz}
               disabled={isLoading || !documentsLoaded || documents.length === 0}
-              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-columbia-700 bg-columbia-50 border border-columbia-200 rounded-lg hover:bg-columbia-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium whitespace-nowrap flex-shrink-0 text-columbia-700 bg-columbia-50 border border-columbia-200 rounded-lg hover:bg-columbia-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               title="Quiz me: 5 practice questions on the ticked documents"
             >
               <GraduationCap className="w-4 h-4" />
@@ -988,7 +988,7 @@ export default function Home() {
                           : !studiedToday
                             ? streak > 0
                               ? `You're on a ${streak}-day streak 🔥 One question keeps it alive!`
-                              : `I've read ${documents.length} of your document${documents.length === 1 ? '' : 's'}. Ask me anything to start a streak 🔥`
+                              : `I've read ${documents.length === 1 ? 'your document' : `all ${documents.length} of your documents`}. Ask me anything to start a streak 🔥`
                             : `${today} question${today === 1 ? '' : 's'} today, nice work! Want a quick quiz?`}
                       </p>
                     </BuddyBubble>
