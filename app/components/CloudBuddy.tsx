@@ -56,7 +56,7 @@ export function CloudBuddy({
   return (
     <div
       className={float ? 'nimbus-float' : undefined}
-      style={{ width: size, height: size * 0.8, display: 'inline-block' }}
+      style={{ width: size, height: size * 0.8, display: 'inline-block', flexShrink: 0 }}
       aria-hidden="true"
     >
       <svg viewBox="0 0 128 102" width="100%" height="100%">
