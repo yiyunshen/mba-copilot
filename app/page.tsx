@@ -10,13 +10,13 @@ import {
   MessageSquarePlus,
   Send,
   Settings,
-  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDropzone, type DropEvent } from 'react-dropzone';
 import ReactMarkdown from 'react-markdown';
+import { BUDDY_CHEERS, BuddyBubble, buddyGreeting, CloudBuddy, useStudyStreak } from './components/CloudBuddy';
 import DocumentTree from './components/DocumentTree';
 import PasswordGate from './components/PasswordGate';
 import SetupDiagnostics from './components/SetupDiagnostics';
@@ -143,6 +143,14 @@ export default function Home() {
   const [diagnostics, setDiagnostics] = useState<DiagnosticsResult | null>(null);
   const [settings, setSettings] = useState<ChatSettings>(DEFAULT_SETTINGS);
   const [expandedSources, setExpandedSources] = useState<Set<number>>(new Set());
+  // Nimbus, the study buddy: a streak kept in this browser, and the hour for its greeting
+  // (read after mount so the server render and the browser agree).
+  const { streak, today, studiedToday, recordQuestion } = useStudyStreak();
+  const [hour, setHour] = useState<number | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHour(new Date().getHours());
+  }, []);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   // The latest lists, for code that reads them after an await or from a callback made
@@ -305,6 +313,7 @@ export default function Home() {
       }
 
       const data: ChatResponse = await res.json();
+      recordQuestion();
       setMessages((prev) => [
         ...prev,
         {
@@ -888,8 +897,11 @@ export default function Home() {
             >
               <Menu className="w-5 h-5 text-slate-600" />
             </button>
+            <CloudBuddy size={44} mood={isLoading ? 'thinking' : 'happy'} float={false} />
             <div className="flex-1">
-              <h1 className="text-xl font-semibold text-slate-800">MBA Copilot</h1>
+              <h1 className="text-xl font-semibold text-slate-800">
+                MBA Copilot <span className="text-sm font-normal text-sky-600">with Nimbus</span>
+              </h1>
               <div className="flex items-center gap-3">
                 <p className="text-sm text-slate-500 hidden sm:block">
                   Searching {searchScope}
@@ -924,6 +936,15 @@ export default function Home() {
                 )}
               </div>
             </div>
+            <div
+              className={`hidden md:flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-semibold ${
+                studiedToday ? 'bg-orange-50 text-orange-600 border border-orange-200' : 'bg-slate-100 text-slate-500 border border-slate-200'
+              }`}
+              title={studiedToday ? `${today} question${today === 1 ? '' : 's'} today` : 'Ask a question today to keep your streak'}
+            >
+              <span className={studiedToday ? '' : 'grayscale'}>🔥</span>
+              {streak} day{streak === 1 ? '' : 's'}
+            </div>
             <button
               onClick={handleQuiz}
               disabled={isLoading || !documentsLoaded || documents.length === 0}
@@ -950,17 +971,29 @@ export default function Home() {
           </header>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-gradient-to-b from-sky-50 via-white to-white">
             {messages.length === 0 ? (
               <div className="max-w-2xl mx-auto text-center py-8 sm:py-12">
-                <Sparkles className="w-12 h-12 mx-auto mb-4 text-columbia-500" />
-                <h2 className="text-2xl font-semibold text-slate-800 mb-2">
-                  Welcome to MBA Copilot
-                </h2>
-                <p className="text-slate-600 mb-8">
-                  Upload your course materials and ask questions. I&apos;ll help you understand
-                  concepts, summarize readings, and prepare for discussions.
-                </p>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+                  <CloudBuddy size={140} mood={documents.length === 0 ? 'sleepy' : 'cheer'} />
+                  <div className="max-w-sm">
+                    <BuddyBubble>
+                      <p className="font-semibold text-slate-800 mb-1">
+                        Hi, I&apos;m Nimbus ☁️ your study buddy!
+                      </p>
+                      <p className="text-sm text-slate-600">
+                        {hour !== null && <>{buddyGreeting(hour)} </>}
+                        {documents.length === 0
+                          ? "Drop your course files on the left and I'll read them with you."
+                          : !studiedToday
+                            ? streak > 0
+                              ? `You're on a ${streak}-day streak 🔥 One question keeps it alive!`
+                              : `I've read ${documents.length} of your document${documents.length === 1 ? '' : 's'}. Ask me anything to start a streak 🔥`
+                            : `${today} question${today === 1 ? '' : 's'} today, nice work! Want a quick quiz?`}
+                      </p>
+                    </BuddyBubble>
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {suggestedQuestions.map((q, i) => (
                     <button
@@ -986,8 +1019,13 @@ export default function Home() {
                 {messages.map((msg, i) => (
                   <div
                     key={i}
-                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    className={`flex items-start gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
+                    {msg.role === 'assistant' && (
+                      <div className="flex-shrink-0 mt-1">
+                        <CloudBuddy size={36} float={false} />
+                      </div>
+                    )}
                     <div
                       className={`max-w-[90%] sm:max-w-[85%] ${
                         msg.role === 'user'
@@ -1054,13 +1092,20 @@ export default function Home() {
                     </div>
                   </div>
                 ))}
+                {!isLoading && messages[messages.length - 1]?.role === 'assistant' && (
+                  <p className="text-xs text-sky-700 pl-11">
+                    Nimbus: {BUDDY_CHEERS[(today + messages.length) % BUDDY_CHEERS.length]}
+                  </p>
+                )}
                 {isLoading && (
-                  <div className="flex justify-start">
-                    <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+                  <div className="flex items-center gap-2 justify-start">
+                    <CloudBuddy size={36} mood="thinking" float={false} />
+                    <div className="bg-white border border-sky-200 rounded-2xl px-4 py-3 shadow-sm flex items-center gap-3">
+                      <span className="text-sm text-slate-500">Nimbus is reading your notes</span>
                       <div className="flex gap-1.5">
-                        <div className="w-2 h-2 bg-slate-400 rounded-full loading-dot" />
-                        <div className="w-2 h-2 bg-slate-400 rounded-full loading-dot" />
-                        <div className="w-2 h-2 bg-slate-400 rounded-full loading-dot" />
+                        <div className="w-2 h-2 bg-sky-400 rounded-full loading-dot" />
+                        <div className="w-2 h-2 bg-sky-400 rounded-full loading-dot" />
+                        <div className="w-2 h-2 bg-sky-400 rounded-full loading-dot" />
                       </div>
                     </div>
                   </div>
@@ -1084,7 +1129,7 @@ export default function Home() {
                       ? 'Upload documents to get started...'
                       : searchScope === 'no documents'
                         ? 'No documents ticked: tick one in the sidebar to search it...'
-                        : `Ask about ${searchScope}...`
+                        : `Ask Nimbus about ${searchScope}...`
                 }
                 className="flex-1 px-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-columbia-500 focus:border-transparent transition-shadow"
                 disabled={isLoading}
