@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FileText,
   FolderUp,
+  GraduationCap,
   Menu,
   MessageSquarePlus,
   Send,
@@ -251,15 +252,38 @@ export default function Home() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if (!input.trim()) return;
+    const userMessage = input.trim();
+    if (await sendMessage(userMessage, userMessage)) setInput('');
+  };
+
+  // Quiz me: asks the copilot for five multiple-choice questions drawn only from the
+  // ticked documents. The student answers in the chat (e.g. "1A 2C 3B 4D 5A") and the
+  // copilot grades them, since the questions stay in the conversation history.
+  const QUIZ_PROMPT =
+    'Quiz me. Using ONLY the provided course material excerpts, write exactly 5 ' +
+    'multiple-choice questions (options A–D, exactly one correct) that test the most ' +
+    'important concepts, facts and numbers in my documents. Number them 1–5, put each ' +
+    'option on its own line, and do NOT reveal the answers yet. End with: "Reply with ' +
+    'your answers, e.g. 1A 2C 3B 4D 5A, and I\'ll grade them." When I reply with my ' +
+    'answers, mark each one ✅ or ❌, give the correct letter with a one-sentence ' +
+    'explanation citing the document, and finish with my score out of 5.';
+
+  const handleQuiz = () => {
+    void sendMessage(QUIZ_PROMPT, '📝 Quiz me on my documents');
+  };
+
+  // Sends one chat turn. `display` is what the chat shows for the user's turn;
+  // `message` is what the copilot receives. Returns false if nothing was sent.
+  const sendMessage = async (message: string, display: string): Promise<boolean> => {
+    if (isLoading) return false;
     // undefined searches every document, [] none, and null means the document list
     // hasn't loaded, so the ticks can't be honoured yet (see lib/selection.ts).
     const scope = retrievalScope(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
-    if (scope === null) return;
+    if (scope === null) return false;
 
-    const userMessage = input.trim();
-    setInput('');
-    setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
+    const userMessage = message;
+    setMessages((prev) => [...prev, { role: 'user', content: display }]);
     setIsLoading(true);
     setError(null);
 
@@ -303,6 +327,7 @@ export default function Home() {
     } finally {
       setIsLoading(false);
     }
+    return true;
   };
 
   const processFiles = useCallback(async (files: File[]) => {
@@ -900,6 +925,15 @@ export default function Home() {
               </div>
             </div>
             <button
+              onClick={handleQuiz}
+              disabled={isLoading || !documentsLoaded || documents.length === 0}
+              className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-columbia-700 bg-columbia-50 border border-columbia-200 rounded-lg hover:bg-columbia-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              title="Quiz me: 5 practice questions on the ticked documents"
+            >
+              <GraduationCap className="w-4 h-4" />
+              <span className="hidden sm:inline">Quiz me</span>
+            </button>
+            <button
               onClick={handleNewChat}
               className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
               title="New Chat"
@@ -938,6 +972,14 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
+                <button
+                  onClick={handleQuiz}
+                  disabled={isLoading || !documentsLoaded || documents.length === 0}
+                  className="mt-6 inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-columbia-600 rounded-xl hover:bg-columbia-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+                >
+                  <GraduationCap className="w-5 h-5" />
+                  Quiz me on my documents
+                </button>
               </div>
             ) : (
               <div className="max-w-3xl mx-auto space-y-6">
