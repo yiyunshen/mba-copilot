@@ -83,3 +83,25 @@ body {
 .loading-dot:nth-child(1) { animation-delay: 0s; }
 .loading-dot:nth-child(2) { animation-delay: 0.2s; }
 .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* Nimbus, the cloud study buddy */
+@keyframes nimbus-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.nimbus-float {
+  animation: nimbus-float 3.2s ease-in-out infinite;
+}
+@keyframes nimbus-dot {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+.nimbus-dot {
+  animation: nimbus-dot 1.2s ease-in-out infinite;
+}
+.nimbus-dot-2 {
+  animation-delay: 0.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nimbus-float, .nimbus-dot { animation: none; }
+}
